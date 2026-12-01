@@ -3,6 +3,11 @@ const prisma = require("../config/prisma");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 
+const { 
+  sendVerificationEmail,
+  sendPasswordResetEmail
+   } = require("./emailService");
+
 // Handles the business logic for creating a new user
 const signupUser = async (email, password) => {
   // Convert email to lowercase and remove extra spaces
@@ -51,6 +56,9 @@ const verificationTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
     },
   });
 
+    // Send the verification email after creating the user
+  await sendVerificationEmail(normalizedEmail, verificationToken);
+
   return user;
 };
 
@@ -90,11 +98,10 @@ const forgotPasswordUser = async (email) => {
     },
   });
 
-  // Return the original token internally so it can be included in the reset email
-  return {
-    email: normalizedEmail,
-    resetToken,
-  };
+   // Send the password-reset email to the user
+  await sendPasswordResetEmail(normalizedEmail, resetToken);
+
+  return true;
 };
 
 // Handles the business logic for resetting a user's password
