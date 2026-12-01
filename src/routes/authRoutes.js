@@ -3,7 +3,8 @@ const express = require("express");
 const { signup, 
     forgotPassword,
     resetPassword,
-    verifyEmail
+    verifyEmail,
+    googleAuth
  } = require("../controllers/authController");
 
 const router = express.Router();
@@ -20,5 +21,7 @@ router.post("/reset-password", resetPassword);
 // Email verification route
 router.post("/verify-email", verifyEmail);
 
+// Google OAuth route
+router.post("/google", googleAuth);
 
 module.exports = router;
