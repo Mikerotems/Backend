@@ -5,6 +5,8 @@ const { signupUser,
     verifyEmailUser
  } = require("../services/authService");
 
+ const { googleAuthUser } = require("../services/googleAuthService");
+
 // Handles the signup request and sends the response
 const signup = async (req, res) => {
   try {
@@ -124,9 +126,42 @@ const verifyEmail = async (req, res) => {
   }
 };
 
+
+// Handles Google OAuth sign-in requests
+const googleAuth = async (req, res) => {
+  try {
+    // Get the Google ID token from the request body
+    const { token } = req.body;
+
+    // Check if the token was provided
+    if (!token) {
+      return res.status(400).json({
+        message: "Google ID token is required",
+      });
+    }
+
+    // Authenticate the user with Google
+   const result = await googleAuthUser(token);
+
+return res.status(200).json({
+  message: "Google authentication successful",
+  token: result.token,
+  user: result.user,
+});
+  } catch (error) {
+    console.error("Google authentication error:", error.message);
+
+    return res.status(401).json({
+      message: "Google authentication failed",
+    });
+  }
+};
+
+
 module.exports = { 
     signup, 
     forgotPassword, 
     resetPassword,
-    verifyEmail
+    verifyEmail,
+    googleAuth
  };
