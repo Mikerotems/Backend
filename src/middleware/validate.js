@@ -1,16 +1,39 @@
-function validateBody(requiredFields = []) {
+const { validationResult } = require("express-validator");
+
+// Used by express-validator rule chains (e.g., workspaceValidator.js)
+const validate = (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      success: false,
+      message: "Validation failed",
+      errors: errors.array().map((err) => ({
+        field: err.path,
+        message: err.msg,
+      })),
+    });
+  }
+  next();
+};
+
+// Used by existing routes: validateBody(["field1", "field2"])
+const validateBody = (requiredFields = []) => {
   return (req, res, next) => {
+    const body = req.body || {};
     const missing = requiredFields.filter(
-      (field) => req.body[field] === undefined || req.body[field] === null || req.body[field] === ""
+      (field) => body[field] === undefined || body[field] === null || String(body[field]).trim() === ""
     );
+
     if (missing.length > 0) {
       return res.status(400).json({
-        error: `Missing required fields: ${missing.join(", ")}`,
-        code: "VALIDATION_ERROR",
+        success: false,
+        message: `Missing required fields: ${missing.join(", ")}`,
+        missing,
       });
     }
-    return next();
-  };
-}
 
-module.exports = { validateBody };
+    next();
+  };
+};
+
+module.exports = { validate, validateBody };

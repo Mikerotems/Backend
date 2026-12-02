@@ -1,18 +1,33 @@
-
 require("dotenv").config();
-
 const express = require("express");
 const cors = require("cors");
 const prisma = require("./config/prisma");
 const { env, validateEnv } = require("./config/env");
+const { LOCAL_UPLOAD_DIR } = require("./config/storage");
 const logger = require("./utils/logger");
 const errorHandler = require("./middleware/errorHandler");
+const tenantContextModule = require("./middleware/tenantContext");
+
 const authRoutes = require("./routes/authRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const employeeRoutes = require("./routes/employeeRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
+const workspaceRoutes = require("./routes/workspaceRoutes");
+const leaveRoutes = require("./routes/leaveRoutes");
+const documentRoutes = require("./routes/documentRoutes");
 
 validateEnv();
+
+const tenantContext =
+  typeof tenantContextModule === "function"
+    ? tenantContextModule
+    : Object.values(tenantContextModule).find((fn) => typeof fn === "function");
+
+if (!tenantContext) {
+  throw new Error(
+    `tenantContext.js did not export a middleware function. Found keys: ${Object.keys(tenantContextModule).join(", ")}`
+  );
+}
 
 const app = express();
 
@@ -29,11 +44,32 @@ app.use(
   })
 );
 
+// Serve local uploads when not using S3/MinIO
+if ((process.env.STORAGE_DRIVER || "local") === "local") {
+  app.use("/uploads", express.static(LOCAL_UPLOAD_DIR));
+}
+
+// Health check
+app.get("/api/health", async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.status(200).json({ success: true, status: "ok", database: "connected" });
+  } catch (error) {
+    res.status(503).json({ success: false, status: "error", database: "disconnected" });
+  }
+});
+
+// Existing routes
 app.use("/api/auth", authRoutes);
 app.use("/auth", authRoutes);
 app.use("/admin", adminRoutes);
 app.use("/employee", employeeRoutes);
 app.use("/notifications", notificationRoutes);
+
+// Milestone 1 tenant routes
+app.use("/api/workspace", tenantContext, workspaceRoutes);
+app.use("/api/leave", tenantContext, leaveRoutes);
+app.use("/api/documents", tenantContext, documentRoutes);
 
 app.get("/", (req, res) => {
   res.status(200).json({

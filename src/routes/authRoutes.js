@@ -1,24 +1,23 @@
-
 const express = require("express");
-const { signup, 
-    forgotPassword,
-    resetPassword,
-    verifyEmail,
-    googleAuth
- } = require("../controllers/authController");
+const {
+  signup,
+  login,
+  forgotPassword,
+  resetPassword,
+  verifyEmail,
+  googleAuth,
+} = require("../controllers/authController");
 
 const router = express.Router();
 
-// Signup route
+// Signup & Signin routes
 router.post("/signup", signup);
+router.post("/login", login);
+router.post("/sign-in", login);
 
-// Forgot password route
+// Password & verification routes
 router.post("/forgot-password", forgotPassword);
-
-// Reset password route
 router.post("/reset-password", resetPassword);
-
-// Email verification route
 router.post("/verify-email", verifyEmail);
 
 // Google OAuth route
