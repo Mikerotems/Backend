@@ -1,47 +1,65 @@
-const transporter = require("../config/email");
+const nodemailer = require("nodemailer");
+const logger = require("../utils/logger");
 
-// Send an email verification token to the user
-const sendVerificationEmail = async (email, token) => {
-  const mailOptions = {
-    from: '"HRStack" <no-reply@hrstack.com>',
-    to: email,
-    subject: "Verify your HRStack email",
-    text: `Welcome to HRStack!
+const hasSmtpConfig = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER);
 
-Please use the verification token below to verify your email address:
+const transporter = hasSmtpConfig
+  ? nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT) || 587,
+      secure: Number(process.env.SMTP_PORT) === 465,
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+      },
+    })
+  : null;
 
-${token}
+async function sendEmail({ to, subject, html, text }) {
+  if (!transporter) {
+    logger.info(`[DEV EMAIL SKIPPED - No SMTP_HOST] To: ${to} | Subject: ${subject}`);
+    return { mocked: true };
+  }
 
-This token expires in 24 hours.`,
-  };
+  return transporter.sendMail({
+    from: process.env.EMAIL_FROM || "noreply@hrstack.local",
+    to,
+    subject,
+    text,
+    html,
+  });
+}
 
-  // Send the verification email
-  return transporter.sendMail(mailOptions);
-};
+async function sendVerificationEmail(to, tokenOrUrl) {
+  if (!transporter) {
+    logger.info(`[DEV VERIFICATION EMAIL] To: ${to} | Token/Link: ${tokenOrUrl}`);
+    return { mocked: true };
+  }
 
-// Send a password-reset token to the user
-const sendPasswordResetEmail = async (email, token) => {
-  const mailOptions = {
-    from: '"HRStack" <no-reply@hrstack.com>',
-    to: email,
+  return sendEmail({
+    to,
+    subject: "Verify your HRStack account",
+    text: `Verify your email using this token or link: ${tokenOrUrl}`,
+    html: `<p>Verify your email using this token or link: <strong>${tokenOrUrl}</strong></p>`,
+  });
+}
+
+async function sendPasswordResetEmail(to, tokenOrUrl) {
+  if (!transporter) {
+    logger.info(`[DEV PASSWORD RESET EMAIL] To: ${to} | Token/Link: ${tokenOrUrl}`);
+    return { mocked: true };
+  }
+
+  return sendEmail({
+    to,
     subject: "Reset your HRStack password",
-    text: `We received a request to reset your password.
+    text: `Reset your password using this token or link: ${tokenOrUrl}`,
+    html: `<p>Reset your password using this token or link: <strong>${tokenOrUrl}</strong></p>`,
+  });
+}
 
-Please use the password-reset token below:
-
-${token}
-
-This token expires in 15 minutes.
-
-If you did not request a password reset, please ignore this email.`,
-  };
-
-  // Send the password-reset email
-  return transporter.sendMail(mailOptions);
-};
-
-// Export both functions so the authentication service can use them
 module.exports = {
+  sendEmail,
   sendVerificationEmail,
   sendPasswordResetEmail,
 };
