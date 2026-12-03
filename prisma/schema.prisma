@@ -18,6 +18,7 @@ model User {
   resetPasswordExpiry     DateTime?
   createdAt               DateTime @default(now())
   updatedAt               DateTime @updatedAt
+<<<<<<< HEAD
   refreshTokens           RefreshToken[]
   ownedWorkspaces         Workspace[]
 }
@@ -40,4 +41,326 @@ model Workspace {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+=======
+
+revokedTokens RevokedToken[]
+  memberships   WorkspaceMember[]
+  employees     Employee[]
+  notifications Notification[]
+  auditLogs     AuditLog[]        @relation("AuditActor")
+
+>>>>>>> fd61c4be7d6294aa915a290b865c54279c4c57c7
+}
+
+
+enum WorkspaceRole {
+  ADMIN
+  HR_MANAGER
+  EMPLOYEE
+}
+
+enum WorkMode {
+  REMOTE
+  IN_OFFICE
+  HYBRID
+}
+
+enum AssetStatus {
+  AVAILABLE
+  ASSIGNED
+  MAINTENANCE
+  RETIRED
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum RequestType {
+  EMPLOYMENT_VERIFICATION
+  VISA_SPONSORSHIP
+  HARDWARE_REPAIR
+  SALARY_ADVANCE
+  OTHER
+}
+
+enum RequestUrgency {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum OnboardingStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum SurveyStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+
+model RevokedToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Workspace {
+  id            String               @id @default(uuid())
+  name          String
+  slug          String               @unique
+  members       WorkspaceMember[]
+  invites       Invite[]
+  employees     Employee[]
+  assets        Asset[]
+  holidays      Holiday[]
+  attendance    AttendanceLog[]
+  leaveRequests LeaveRequest[]
+  checklists    OnboardingChecklist[]
+  documents     Document[]
+  requests      HelpdeskRequest[]
+  checkIns      CheckIn[]
+  surveys       Survey[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+}
+
+model WorkspaceMember {
+  id          String        @id @default(uuid())
+  workspaceId String
+  userId      String
+  role        WorkspaceRole @default(EMPLOYEE)
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime      @default(now())
+
+  @@unique([workspaceId, userId])
+  @@index([workspaceId])
+}
+
+model Invite {
+  id          String        @id @default(uuid())
+  workspaceId String
+  email       String
+  role        WorkspaceRole @default(EMPLOYEE)
+  tokenHash   String        @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt   DateTime      @default(now())
+
+  @@index([workspaceId, email])
+}
+
+model Employee {
+  id            String                @id @default(uuid())
+  workspaceId   String
+  userId        String?
+  employeeCode  String
+  fullName      String
+  department    String
+  jobTitle      String
+  workMode      WorkMode              @default(HYBRID)
+  leaveBalance  Int                   @default(20)
+  workspace     Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user          User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assets        Asset[]               @relation("AssetAssignee")
+  attendance    AttendanceLog[]
+  leaveRequests LeaveRequest[]
+  checklists    OnboardingChecklist[]
+  documents     Document[]
+  requests      HelpdeskRequest[]
+  checkIns      CheckIn[]
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  @@unique([workspaceId, employeeCode])
+  @@index([workspaceId])
+}
+
+model Asset {
+  id                   String      @id @default(uuid())
+  workspaceId          String
+  name                 String
+  serialNumber         String
+  category             String
+  status               AssetStatus @default(AVAILABLE)
+  assignedToEmployeeId String?
+  assignedAt           DateTime?
+  recoveredAt          DateTime?
+  workspace            Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  assignedTo           Employee?   @relation("AssetAssignee", fields: [assignedToEmployeeId], references: [id], onDelete: SetNull)
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  @@unique([workspaceId, serialNumber])
+  @@index([workspaceId, status])
+}
+
+model Holiday {
+  id          String    @id @default(uuid())
+  workspaceId String
+  name        String
+  date        DateTime
+  isStatutory Boolean   @default(false)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@index([workspaceId, date])
+}
+
+model AttendanceLog {
+  id           String    @id @default(uuid())
+  workspaceId  String
+  employeeId   String
+  clockInAt    DateTime
+  clockOutAt   DateTime?
+  locationTag  String?
+  workMode     WorkMode  @default(IN_OFFICE)
+  sessionHours Float?
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee     Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+
+  @@index([workspaceId, employeeId, clockInAt])
+}
+
+model LeaveRequest {
+  id          String      @id @default(uuid())
+  workspaceId String
+  employeeId  String
+  startDate   DateTime
+  endDate     DateTime
+  days        Int
+  reason      String?
+  status      LeaveStatus @default(PENDING)
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee    Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([workspaceId, status])
+}
+
+model OnboardingChecklist {
+  id          String           @id @default(uuid())
+  workspaceId String
+  employeeId  String
+  title       String
+  status      OnboardingStatus @default(NOT_STARTED)
+  items       Json
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee    Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([workspaceId, employeeId])
+}
+
+model Document {
+  id          String    @id @default(uuid())
+  workspaceId String
+  employeeId  String?
+  title       String
+  fileKey     String
+  mimeType    String    @default("application/pdf")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee    Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+
+  @@index([workspaceId])
+}
+
+model HelpdeskRequest {
+  id          String         @id @default(uuid())
+  workspaceId String
+  employeeId  String
+  type        RequestType
+  urgency     RequestUrgency @default(MEDIUM)
+  subject     String
+  details     String?
+  status      RequestStatus  @default(PENDING)
+  documentUrl String?
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee    Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([workspaceId, employeeId, status])
+}
+
+model CheckIn {
+  id          String    @id @default(uuid())
+  workspaceId String
+  employeeId  String
+  moodScore   Int
+  wins        String?
+  blockers    String?
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@index([workspaceId, employeeId])
+}
+
+model Survey {
+  id          String       @id @default(uuid())
+  workspaceId String
+  title       String
+  questions   Json
+  responses   Json?
+  status      SurveyStatus @default(ACTIVE)
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt   DateTime     @default(now())
+
+  @@index([workspaceId, status])
+}
+
+model Notification {
+  id          String    @id @default(uuid())
+  workspaceId String
+  userId      String
+  title       String
+  message     String
+  link        String?
+  isRead      Boolean   @default(false)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@index([workspaceId, userId, isRead])
+}
+
+model AuditLog {
+  id          String    @id @default(uuid())
+  workspaceId String
+  actorUserId String?
+  category    String
+  action      String
+  targetType  String
+  targetId    String?
+  metadata    Json?
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actor       User?     @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+
+  @@index([workspaceId, category, createdAt])
 }

@@ -1,5 +1,5 @@
-
 const express = require("express");
+<<<<<<< HEAD
 const { signup, 
     login,
     refreshToken,
@@ -8,6 +8,16 @@ const { signup,
     verifyEmail,
     googleAuth
  } = require("../controllers/authController");
+=======
+const {
+  signup,
+  login,
+  forgotPassword,
+  resetPassword,
+  verifyEmail,
+  googleAuth,
+} = require("../controllers/authController");
+>>>>>>> fd61c4be7d6294aa915a290b865c54279c4c57c7
 
 const router = express.Router();
 const {
@@ -19,6 +29,7 @@ const {
   validateVerification,
 } = require("../middleware/requestValidation");
 
+<<<<<<< HEAD
 // Signup route
 router.post("/signup", validateSignup, signup);
 
@@ -36,6 +47,17 @@ router.post("/reset-password", validateResetPassword, resetPassword);
 
 // Email verification route
 router.post("/verify-email", validateVerification, verifyEmail);
+=======
+// Signup & Signin routes
+router.post("/signup", signup);
+router.post("/login", login);
+router.post("/sign-in", login);
+
+// Password & verification routes
+router.post("/forgot-password", forgotPassword);
+router.post("/reset-password", resetPassword);
+router.post("/verify-email", verifyEmail);
+>>>>>>> fd61c4be7d6294aa915a290b865c54279c4c57c7
 
 // Google OAuth route
 router.post("/google", googleAuth);
