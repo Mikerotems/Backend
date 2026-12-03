@@ -1,5 +1,7 @@
 
 const { signupUser, 
+    loginUser,
+    refreshAuthToken,
     forgotPasswordUser,
     resetPasswordUser,
     verifyEmailUser
@@ -36,7 +38,50 @@ const signup = async (req, res) => {
     });
   }
 };
+const login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
 
+    // Check if email and password were provided
+    if (!email || !password) {
+      return res.status(400).json({
+        message: "Email and password are required",
+      });
+    }
+
+    // Call the login service to authenticate the user
+    const result = await loginUser(email, password);
+
+    return res.status(200).json({
+      message: "Login successful",
+      token: result.accessToken,
+      accessToken: result.accessToken,
+      refreshToken: result.refreshToken,
+      user: result.user,
+    });
+  } catch (error) {
+    console.error("Login error:", error);
+
+    return res.status(error.statusCode || 401).json({
+      message: error.statusCode ? error.message : "Invalid email or password",
+    });
+  }
+};
+const refreshToken = async (req, res) => {
+  try {
+    const result = await refreshAuthToken(req.body.refreshToken);
+    return res.status(200).json({
+      message: "Token refreshed successfully",
+      token: result.accessToken,
+      accessToken: result.accessToken,
+      refreshToken: result.refreshToken,
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      message: error.statusCode ? error.message : "Something went wrong while refreshing the token",
+    });
+  }
+};
 // Handles the forgot password request and sends the response
 const forgotPassword = async (req, res) => {
   try {
@@ -145,7 +190,9 @@ const googleAuth = async (req, res) => {
 
 return res.status(200).json({
   message: "Google authentication successful",
-  token: result.token,
+  token: result.accessToken || result.token,
+  accessToken: result.accessToken || result.token,
+  refreshToken: result.refreshToken,
   user: result.user,
 });
   } catch (error) {
@@ -160,6 +207,8 @@ return res.status(200).json({
 
 module.exports = { 
     signup, 
+    login,
+    refreshToken,
     forgotPassword, 
     resetPassword,
     verifyEmail,
