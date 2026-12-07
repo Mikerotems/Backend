@@ -1,4 +1,4 @@
-const { refreshAuthToken } = require("../services/authService");
+const { refreshAuthToken } = require("../features/taskFlows/services/authService");
 
 const refreshToken = async (req, res, next) => {
   try {

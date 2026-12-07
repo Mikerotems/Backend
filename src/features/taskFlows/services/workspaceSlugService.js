@@ -1,4 +1,4 @@
-const prisma = require("../config/prisma");
+const prisma = require("../../../config/prisma");
 
 const normalizeWorkspaceSlug = (value) =>
   String(value || "")
@@ -7,14 +7,14 @@ const normalizeWorkspaceSlug = (value) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-const isWorkspaceSlugAvailable = async (slug) => {
-  const normalizedSlug = normalizeWorkspaceSlug(String(slug || ""));
-  if (!normalizedSlug) {
+const isWorkspaceSlugAvailable = async (value) => {
+  const slug = normalizeWorkspaceSlug(value);
+  if (!slug) {
     return false;
   }
 
   const workspace = await prisma.workspace.findUnique({
-    where: { slug: normalizedSlug },
+    where: { slug },
   });
   return !workspace;
 };

@@ -2,7 +2,6 @@
 const prisma = require("../config/prisma");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
-const jwt = require("jsonwebtoken");
 
 const {
   sendVerificationEmail,
@@ -50,125 +49,6 @@ const signupUser = async (email, password) => {
 
   return user;
 };
-const loginUser = async (email, password) => {
-  // Convert email to lowercase and remove extra spaces
-  const normalizedEmail = email.toLowerCase().trim();
-
-  // Find the user by their email
-  const user = await prisma.user.findUnique({
-    where: { email: normalizedEmail },
-  });
-
-  // If the user does not exist, throw an error
-  if (!user || !user.password) {
-    const error = new Error("Invalid email or password");
-    error.statusCode = 401;
-    throw error;
-  }
-
-  // Check if the provided password matches the hashed password in the database
-  const isMatch = await bcrypt.compare(password, user.password);
-
-  // If the passwords do not match, throw an error
-  if (!isMatch) {
-    const error = new Error("Invalid email or password");
-    error.statusCode = 401;
-    throw error;
-  }
-
-  // If the email is not verified, throw an error
-  if (!user.isEmailVerified) {
-    const error = new Error("Please verify your email before logging in");
-    error.statusCode = 401;
-    throw error;
-  }
-
-  if (!process.env.JWT_SECRET) {
-    throw new Error("JWT secret is not configured");
-  }
-
-  const accessToken = jwt.sign(
-    { id: user.id, email: user.email },
-    process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_ACCESS_EXPIRY || "15m" }
-  );
-  const refreshToken = crypto.randomBytes(64).toString("hex");
-  const refreshTokenHash = crypto.createHash("sha256").update(refreshToken).digest("hex");
-
-  await prisma.refreshToken.create({
-    data: {
-      tokenHash: refreshTokenHash,
-      userId: user.id,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    },
-  });
-
-  return {
-    token: accessToken,
-    accessToken,
-    refreshToken,
-    user: {
-      id: user.id,
-      email: user.email,
-      isEmailVerified: user.isEmailVerified,
-    },
-  };
-};
-
-const refreshAuthToken = async (refreshToken) => {
-  if (!refreshToken) {
-    const error = new Error("Refresh token is required");
-    error.statusCode = 400;
-    throw error;
-  }
-  if (!process.env.JWT_SECRET) {
-    throw new Error("JWT secret is not configured");
-  }
-
-  const tokenHash = crypto.createHash("sha256").update(refreshToken).digest("hex");
-  const storedToken = await prisma.refreshToken.findFirst({
-    where: {
-      tokenHash,
-      revokedAt: null,
-      expiresAt: { gt: new Date() },
-    },
-    include: { user: true },
-  });
-
-  if (!storedToken) {
-    const error = new Error("Invalid or expired refresh token");
-    error.statusCode = 401;
-    throw error;
-  }
-
-  await prisma.refreshToken.update({
-    where: { id: storedToken.id },
-    data: { revokedAt: new Date() },
-  });
-
-  const accessToken = jwt.sign(
-    { id: storedToken.user.id, email: storedToken.user.email },
-    process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_ACCESS_EXPIRY || "15m" }
-  );
-  const newRefreshToken = crypto.randomBytes(64).toString("hex");
-  const newRefreshTokenHash = crypto.createHash("sha256").update(newRefreshToken).digest("hex");
-
-  await prisma.refreshToken.create({
-    data: {
-      tokenHash: newRefreshTokenHash,
-      userId: storedToken.user.id,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    },
-  });
-
-  return {
-    token: accessToken,
-    accessToken,
-    refreshToken: newRefreshToken,
-  };
-};
-
 // Handles the business logic for requesting a password reset
 const forgotPasswordUser = async (email) => {
   const normalizedEmail = email.toLowerCase().trim();
@@ -273,8 +153,6 @@ const verifyEmailUser = async (token) => {
 
 module.exports = {
   signupUser,
-  loginUser,
-  refreshAuthToken,
   forgotPasswordUser,
   resetPasswordUser,
   verifyEmailUser,

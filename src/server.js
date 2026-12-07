@@ -9,10 +9,11 @@ const errorHandler = require("./middleware/errorHandler");
 const tenantContextModule = require("./middleware/tenantContext");
 
 const authRoutes = require("./routes/authRoutes");
+const taskAuthRoutes = require("./features/taskFlows/routes/authRoutes");
+const taskWorkspaceRoutes = require("./features/taskFlows/routes/workspaceRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const employeeRoutes = require("./routes/employeeRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
-const workspacePublicRoutes = require("./routes/workspacePublicRoutes");
 const workspaceRoutes = require("./routes/workspaceRoutes");
 const leaveRoutes = require("./routes/leaveRoutes");
 const documentRoutes = require("./routes/documentRoutes");
@@ -61,8 +62,10 @@ app.get("/api/health", async (req, res) => {
 });
 
 // Existing routes
+app.use("/api/auth", taskAuthRoutes);
 app.use("/api/auth", authRoutes);
-app.use("/api/workspaces", workspacePublicRoutes);
+app.use("/auth", taskAuthRoutes);
+app.use("/api/workspaces", taskWorkspaceRoutes);
 app.use("/auth", authRoutes);
 app.use("/admin", adminRoutes);
 app.use("/employee", employeeRoutes);
