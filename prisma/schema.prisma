@@ -18,9 +18,13 @@ model User {
   resetPasswordExpiry     DateTime?
   createdAt               DateTime @default(now())
   updatedAt               DateTime @updatedAt
-<<<<<<< HEAD
   refreshTokens           RefreshToken[]
   ownedWorkspaces         Workspace[]
+  revokedTokens           RevokedToken[]
+  memberships             WorkspaceMember[]
+  employees               Employee[]
+  notifications           Notification[]
+  auditLogs               AuditLog[]        @relation("AuditActor")
 }
 
 model RefreshToken {
@@ -34,24 +38,28 @@ model RefreshToken {
 }
 
 model Workspace {
-  id        String   @id @default(uuid())
-  name      String
-  slug      String   @unique
-  ownerId   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-=======
-
-revokedTokens RevokedToken[]
-  memberships   WorkspaceMember[]
+  id            String               @id @default(uuid())
+  name          String
+  slug          String               @unique
+  ownerId       String
+  owner         User                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members       WorkspaceMember[]
+  invites       Invite[]
   employees     Employee[]
+  assets        Asset[]
+  holidays      Holiday[]
+  attendance    AttendanceLog[]
+  leaveRequests LeaveRequest[]
+  checklists    OnboardingChecklist[]
+  documents     Document[]
+  requests      HelpdeskRequest[]
+  checkIns      CheckIn[]
+  surveys       Survey[]
   notifications Notification[]
-  auditLogs     AuditLog[]        @relation("AuditActor")
-
->>>>>>> fd61c4be7d6294aa915a290b865c54279c4c57c7
+  auditLogs     AuditLog[]
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
 }
-
 
 enum WorkspaceRole {
   ADMIN
@@ -119,28 +127,6 @@ model RevokedToken {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   createdAt DateTime @default(now())
-}
-
-model Workspace {
-  id            String               @id @default(uuid())
-  name          String
-  slug          String               @unique
-  members       WorkspaceMember[]
-  invites       Invite[]
-  employees     Employee[]
-  assets        Asset[]
-  holidays      Holiday[]
-  attendance    AttendanceLog[]
-  leaveRequests LeaveRequest[]
-  checklists    OnboardingChecklist[]
-  documents     Document[]
-  requests      HelpdeskRequest[]
-  checkIns      CheckIn[]
-  surveys       Survey[]
-  notifications Notification[]
-  auditLogs     AuditLog[]
-  createdAt     DateTime             @default(now())
-  updatedAt     DateTime             @updatedAt
 }
 
 model WorkspaceMember {

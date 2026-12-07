@@ -1,11 +1,10 @@
-<<<<<<< HEAD
 const {
   normalizeWorkspaceSlug,
   isWorkspaceSlugAvailable,
   createWorkspace,
 } = require("../services/workspaceService");
 
-const checkSlug = async (req, res) => {
+const checkSlug = async (req, res, next) => {
   try {
     const slug = normalizeWorkspaceSlug(req.params.slug);
     if (!slug) {
@@ -14,11 +13,11 @@ const checkSlug = async (req, res) => {
     const available = await isWorkspaceSlugAvailable(slug);
     return res.status(200).json({ slug, available });
   } catch (error) {
-    return res.status(500).json({ message: "Could not check workspace slug availability" });
+    return next(error);
   }
 };
 
-const create = async (req, res) => {
+const create = async (req, res, next) => {
   try {
     const { ownerId, name, slug } = req.body;
     if (!ownerId) {
@@ -30,14 +29,13 @@ const create = async (req, res) => {
       workspace,
     });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({
-      message: error.statusCode ? error.message : "Could not create workspace",
-    });
+    return next(error);
   }
 };
 
-module.exports = { checkSlug, create };
-=======
+exports.checkSlug = checkSlug;
+exports.create = create;
+
 const crypto = require("crypto");
 const prisma = require("../config/prisma");
 
@@ -403,4 +401,3 @@ exports.submitSurveyResponse = async (req, res, next) => {
     next(error);
   }
 };
->>>>>>> fd61c4be7d6294aa915a290b865c54279c4c57c7

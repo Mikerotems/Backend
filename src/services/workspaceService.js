@@ -1,7 +1,7 @@
 const prisma = require("../config/prisma");
 
 const normalizeWorkspaceSlug = (value) =>
-  value
+  String(value || "")
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
@@ -40,9 +40,18 @@ const createWorkspace = async (ownerId, name, requestedSlug) => {
     throw error;
   }
 
-  return prisma.workspace.create({
-    data: { name: normalizedName, slug, ownerId },
-  });
+  try {
+    return await prisma.workspace.create({
+      data: { name: normalizedName, slug, ownerId },
+    });
+  } catch (error) {
+    if (error.code === "P2002") {
+      const conflict = new Error("Workspace slug is already taken");
+      conflict.statusCode = 409;
+      throw conflict;
+    }
+    throw error;
+  }
 };
 
 module.exports = {

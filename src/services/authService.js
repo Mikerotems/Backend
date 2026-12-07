@@ -60,7 +60,7 @@ const loginUser = async (email, password) => {
   });
 
   // If the user does not exist, throw an error
-  if (!user) {
+  if (!user || !user.password) {
     const error = new Error("Invalid email or password");
     error.statusCode = 401;
     throw error;
@@ -169,44 +169,6 @@ const refreshAuthToken = async (refreshToken) => {
   };
 };
 
-// Handles the business logic for authenticating an existing user
-const loginUser = async (email, password) => {
-  const normalizedEmail = String(email || "").toLowerCase().trim();
-
-  const user = await prisma.user.findUnique({
-    where: { email: normalizedEmail },
-  });
-
-  if (!user || !user.password) {
-    const error = new Error("Invalid email or password");
-    error.statusCode = 401;
-    throw error;
-  }
-
-  const isPasswordValid = await bcrypt.compare(password, user.password);
-  if (!isPasswordValid) {
-    const error = new Error("Invalid email or password");
-    error.statusCode = 401;
-    throw error;
-  }
-
-  const token = jwt.sign(
-    { userId: user.id, id: user.id, email: user.email },
-    process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
-  );
-
-  return {
-    token,
-    user: {
-      id: user.id,
-      email: user.email,
-      isEmailVerified: user.isEmailVerified,
-      createdAt: user.createdAt,
-    },
-  };
-};
-
 // Handles the business logic for requesting a password reset
 const forgotPasswordUser = async (email) => {
   const normalizedEmail = email.toLowerCase().trim();
@@ -309,21 +271,11 @@ const verifyEmailUser = async (token) => {
   return true;
 };
 
-<<<<<<< HEAD
-module.exports = { 
-    signupUser,
-    loginUser,
-    refreshAuthToken,
-    forgotPasswordUser,
-    resetPasswordUser,
-    verifyEmailUser
-     };
-=======
 module.exports = {
   signupUser,
   loginUser,
+  refreshAuthToken,
   forgotPasswordUser,
   resetPasswordUser,
   verifyEmailUser,
 };
->>>>>>> fd61c4be7d6294aa915a290b865c54279c4c57c7

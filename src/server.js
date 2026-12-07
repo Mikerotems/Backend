@@ -1,11 +1,5 @@
 require("dotenv").config();
 const express = require("express");
-<<<<<<< HEAD
-const prisma = require("./config/prisma");
-const authRoutes = require("./routes/authRoutes");
-const workspaceRoutes = require("./routes/workspaceRoutes");
-=======
->>>>>>> fd61c4be7d6294aa915a290b865c54279c4c57c7
 const cors = require("cors");
 const prisma = require("./config/prisma");
 const { env, validateEnv } = require("./config/env");
@@ -18,6 +12,7 @@ const authRoutes = require("./routes/authRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const employeeRoutes = require("./routes/employeeRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
+const workspacePublicRoutes = require("./routes/workspacePublicRoutes");
 const workspaceRoutes = require("./routes/workspaceRoutes");
 const leaveRoutes = require("./routes/leaveRoutes");
 const documentRoutes = require("./routes/documentRoutes");
@@ -67,9 +62,7 @@ app.get("/api/health", async (req, res) => {
 
 // Existing routes
 app.use("/api/auth", authRoutes);
-<<<<<<< HEAD
-app.use("/api/workspaces", workspaceRoutes);
-=======
+app.use("/api/workspaces", workspacePublicRoutes);
 app.use("/auth", authRoutes);
 app.use("/admin", adminRoutes);
 app.use("/employee", employeeRoutes);
@@ -79,7 +72,6 @@ app.use("/notifications", notificationRoutes);
 app.use("/api/workspace", tenantContext, workspaceRoutes);
 app.use("/api/leave", tenantContext, leaveRoutes);
 app.use("/api/documents", tenantContext, documentRoutes);
->>>>>>> fd61c4be7d6294aa915a290b865c54279c4c57c7
 
 app.get("/", (req, res) => {
   res.status(200).json({

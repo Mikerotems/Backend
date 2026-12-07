@@ -1,14 +1,4 @@
 const express = require("express");
-<<<<<<< HEAD
-const { checkSlug, create } = require("../controllers/workspaceController");
-
-const router = express.Router();
-
-router.get("/slug/:slug", checkSlug);
-router.post("/", create);
-
-module.exports = router;
-=======
 const workspaceController = require("../controllers/workspaceController");
 const {
   validateUpdateWorkspace,
@@ -59,4 +49,3 @@ router.post("/surveys", validateCreateSurvey, workspaceController.createSurvey);
 router.post("/surveys/:id/responses", validateSubmitSurveyResponse, workspaceController.submitSurveyResponse);
 
 module.exports = router;
->>>>>>> fd61c4be7d6294aa915a290b865c54279c4c57c7
