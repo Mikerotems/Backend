@@ -37,6 +37,7 @@ router.patch("/employees/:id", validateUpdateEmployee, workspaceController.updat
 
 // Onboarding
 router.get("/onboarding", workspaceController.getOnboardingTasks);
+router.post("/onboarding", workspaceController.createOnboarding);
 router.patch("/onboarding/:id", validateToggleOnboarding, workspaceController.toggleOnboardingTask);
 
 // Check-ins

@@ -1,339 +1,189 @@
 const crypto = require("crypto");
 const prisma = require("../config/prisma");
 
-// ==========================================
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+const wsId = (req) => req.auth?.workspaceId || req.workspaceId;
+
+const listModel = (model, orderBy = { createdAt: "desc" }, take) =>
+  wrap(async (req, res) => {
+    const data = await prisma[model].findMany({ where: { workspaceId: wsId(req) }, orderBy, ...(take && { take }) });
+    res.json({ success: true, data });
+  });
+
+const findOne = (model, label) =>
+  wrap(async (req, res) => {
+    const data = await prisma[model].findFirst({ where: { id: req.params.id, workspaceId: wsId(req) } });
+    if (!data) return res.status(404).json({ success: false, message: `${label} not found` });
+    res.json({ success: true, data });
+  });
+
+const delOne = (model, message) =>
+  wrap(async (req, res) => {
+    await prisma[model].deleteMany({ where: { id: req.params.id, workspaceId: wsId(req) } });
+    res.json({ success: true, message });
+  });
+
 // 1. WORKSPACES
-// ==========================================
-exports.getWorkspace = async (req, res, next) => {
-  try {
-    const workspace = await prisma.workspace.findUnique({
-      where: { id: req.workspaceId },
-    });
+exports.getWorkspace = wrap(async (req, res) => {
+  const workspace = await prisma.workspace.findUnique({ where: { id: wsId(req) } });
+  if (!workspace) return res.status(404).json({ success: false, message: "Workspace not found" });
+  res.json({ success: true, data: workspace });
+});
 
-    if (!workspace) {
-      return res.status(404).json({ success: false, message: "Workspace not found" });
-    }
+exports.updateWorkspace = wrap(async (req, res) => {
+  const { name, slug } = req.body;
+  const data = await prisma.workspace.update({
+    where: { id: wsId(req) },
+    data: { ...(name !== undefined && { name }), ...(slug !== undefined && { slug }) },
+  });
+  res.json({ success: true, data });
+});
 
-    res.json({ success: true, data: workspace });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.updateWorkspace = async (req, res, next) => {
-  try {
-    const { name, timezone } = req.body;
-    const updated = await prisma.workspace.update({
-      where: { id: req.workspaceId },
-      data: {
-        ...(name !== undefined && { name }),
-        ...(timezone !== undefined && { timezone }),
-      },
-    });
-
-    res.json({ success: true, data: updated });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// ==========================================
 // 2. ROLES
-// ==========================================
-exports.getRoles = async (req, res, next) => {
-  try {
-    const roles = await prisma.role.findMany({
-      where: { workspaceId: req.workspaceId },
-      orderBy: { createdAt: "asc" },
-    });
+exports.getRoles = wrap(async (req, res) =>
+  res.json({
+    success: true,
+    data: [
+      { id: "OWNER", name: "OWNER", permissions: ["*"] },
+      { id: "ADMIN", name: "ADMIN", permissions: ["manage_workspace", "manage_members", "manage_leave", "manage_documents"] },
+      { id: "MANAGER", name: "MANAGER", permissions: ["approve_leave", "view_employees", "view_checkins"] },
+      { id: "EMPLOYEE", name: "EMPLOYEE", permissions: ["self_service", "request_leave", "submit_checkin"] },
+    ],
+  })
+);
 
-    res.json({ success: true, data: roles });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.createRole = wrap(async (req, res) => {
+  const slug = req.body.name.toUpperCase().replace(/\s+/g, "_");
+  res.status(201).json({ success: true, data: { id: slug, name: slug, permissions: req.body.permissions || [] } });
+});
 
-exports.createRole = async (req, res, next) => {
-  try {
-    const { name, permissions } = req.body;
-    const role = await prisma.role.create({
-      data: {
-        workspaceId: req.workspaceId,
-        name,
-        permissions: permissions || [],
-      },
-    });
-
-    res.status(201).json({ success: true, data: role });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// ==========================================
 // 3. INVITES
-// ==========================================
-exports.getInvites = async (req, res, next) => {
-  try {
-    const invites = await prisma.invite.findMany({
-      where: { workspaceId: req.workspaceId },
-      orderBy: { createdAt: "desc" },
-    });
+exports.getInvites = listModel("invite");
 
-    res.json({ success: true, data: invites });
-  } catch (error) {
-    next(error);
+exports.createInvite = wrap(async (req, res) => {
+  const rawToken = crypto.randomBytes(32).toString("hex");
+  const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+  const invite = await prisma.invite.create({
+    data: {
+      workspaceId: wsId(req),
+      email: req.body.email.toLowerCase().trim(),
+      role: req.body.role || req.body.roleId || "EMPLOYEE",
+      tokenHash,
+      expiresAt: new Date(Date.now() + 7 * 86400000),
+    },
+  });
+  res.status(201).json({ success: true, message: "Invite created successfully", data: { ...invite, token: rawToken } });
+});
+
+exports.acceptInvite = wrap(async (req, res) => {
+  const userId = req.auth?.userId || req.user?.id;
+  const tokenHash = crypto.createHash("sha256").update(req.body.token).digest("hex");
+  const invite = await prisma.invite.findUnique({ where: { tokenHash } });
+  if (!invite || invite.acceptedAt || invite.expiresAt <= new Date()) {
+    return res.status(400).json({ success: false, message: "Invalid, already used, or expired invite token" });
   }
-};
+  const role = invite.role || "EMPLOYEE";
+  await prisma.workspaceMember.upsert({
+    where: { workspaceId_userId: { workspaceId: invite.workspaceId, userId } },
+    update: { role },
+    create: { workspaceId: invite.workspaceId, userId, role },
+  });
+  await prisma.invite.update({ where: { id: invite.id }, data: { acceptedAt: new Date() } });
+  res.json({ success: true, message: "Invite accepted successfully" });
+});
 
-exports.createInvite = async (req, res, next) => {
-  try {
-    const { email, roleId, department } = req.body;
-    const token = crypto.randomBytes(32).toString("hex");
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+exports.revokeInvite = wrap(async (req, res) => {
+  const deleted = await prisma.invite.deleteMany({ where: { id: req.params.id, workspaceId: wsId(req) } });
+  if (!deleted.count) return res.status(404).json({ success: false, message: "Invite not found" });
+  res.json({ success: true, message: "Invite revoked successfully" });
+});
 
-    const invite = await prisma.invite.create({
-      data: {
-        workspaceId: req.workspaceId,
-        email,
-        roleId,
-        department,
-        token,
-        expiresAt,
-        invitedById: req.user.id,
-      },
-    });
-
-    res.status(201).json({ success: true, data: invite });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.acceptInvite = async (req, res, next) => {
-  try {
-    const { token } = req.body;
-    const invite = await prisma.invite.findUnique({ where: { token } });
-
-    if (!invite || invite.acceptedAt || new Date() > invite.expiresAt) {
-      return res.status(400).json({ success: false, message: "Invalid or expired invite token" });
-    }
-
-    const [employee] = await prisma.$transaction([
-      prisma.employee.create({
-        data: {
-          workspaceId: invite.workspaceId,
-          userId: req.user.id,
-          roleId: invite.roleId,
-          department: invite.department,
-          hireDate: new Date(),
-        },
-      }),
-      prisma.invite.update({
-        where: { id: invite.id },
-        data: { acceptedAt: new Date() },
-      }),
-    ]);
-
-    res.status(201).json({ success: true, data: employee });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.revokeInvite = async (req, res, next) => {
-  try {
-    const existing = await prisma.invite.findFirst({
-      where: { id: req.params.id, workspaceId: req.workspaceId },
-    });
-
-    if (!existing) {
-      return res.status(404).json({ success: false, message: "Invite not found" });
-    }
-
-    await prisma.invite.delete({ where: { id: existing.id } });
-    res.json({ success: true, message: "Invite revoked" });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// ==========================================
 // 4. EMPLOYEES
-// ==========================================
-exports.getEmployees = async (req, res, next) => {
-  try {
-    const employees = await prisma.employee.findMany({
-      where: { workspaceId: req.workspaceId },
-      include: {
-        user: { select: { id: true, email: true, fullName: true } },
-        role: true,
-      },
-      orderBy: { createdAt: "desc" },
-    });
+exports.getEmployees = listModel("employee", { createdAt: "asc" });
+exports.getEmployeeById = findOne("employee", "Employee");
+exports.deleteEmployee = delOne("employee", "Employee removed");
 
-    res.json({ success: true, data: employees });
-  } catch (error) {
-    next(error);
+exports.createEmployee = wrap(async (req, res) => {
+  const { userId, employeeCode, fullName, department, jobTitle, workMode } = req.body;
+  const data = await prisma.employee.create({
+    data: {
+      workspaceId: wsId(req),
+      userId,
+      employeeCode: employeeCode || `EMP-${Date.now().toString().slice(-4)}`,
+      fullName: fullName || "New Employee",
+      department,
+      jobTitle,
+      workMode: workMode || "HYBRID",
+    },
+  });
+  res.status(201).json({ success: true, data });
+});
+
+exports.updateEmployee = wrap(async (req, res) => {
+  const { fullName, department, jobTitle, workMode, leaveBalance } = req.body;
+  const data = await prisma.employee.updateMany({
+    where: { id: req.params.id, workspaceId: wsId(req) },
+    data: {
+      ...(fullName !== undefined && { fullName }),
+      ...(department !== undefined && { department }),
+      ...(jobTitle !== undefined && { jobTitle }),
+      ...(workMode !== undefined && { workMode }),
+      ...(leaveBalance !== undefined && { leaveBalance: Number(leaveBalance) }),
+    },
+  });
+  res.json({ success: true, data });
+});
+
+// 5. ONBOARDING & CHECK-INS
+exports.getOnboarding = listModel("onboardingChecklist", { createdAt: "asc" });
+
+exports.createOnboarding = wrap(async (req, res) => {
+  const { title, items } = req.body;
+  let employeeId = req.body.employeeId || req.employee?.id;
+  if (!employeeId) {
+    const emp = await prisma.employee.findFirst({ where: { workspaceId: wsId(req) }, select: { id: true } });
+    employeeId = emp?.id;
   }
-};
+  if (!employeeId) return res.status(400).json({ success: false, message: "No employee found in workspace" });
 
-exports.createEmployee = async (req, res, next) => {
-  try {
-    const { userId, roleId, department, jobTitle, hireDate } = req.body;
-    const employee = await prisma.employee.create({
-      data: {
-        workspaceId: req.workspaceId,
-        userId,
-        roleId,
-        department,
-        jobTitle,
-        hireDate: hireDate ? new Date(hireDate) : new Date(),
-      },
-    });
+  const data = await prisma.onboardingChecklist.create({
+    data: {
+      workspace: { connect: { id: wsId(req) } },
+      employee: { connect: { id: employeeId } },
+      title,
+      items: Array.isArray(items) ? items : [{ id: "1", title, completed: false }],
+    },
+  });
+  res.status(201).json({ success: true, data });
+});
 
-    res.status(201).json({ success: true, data: employee });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.toggleOnboarding = wrap(async (req, res) => {
+  const checklist = await prisma.onboardingChecklist.findFirst({
+    where: { id: req.params.id, workspaceId: wsId(req) },
+  });
+  if (!checklist) return res.status(404).json({ success: false, message: "Onboarding checklist not found" });
 
-exports.updateEmployee = async (req, res, next) => {
-  try {
-    const existing = await prisma.employee.findFirst({
-      where: { id: req.params.id, workspaceId: req.workspaceId },
-    });
+  const existingItems = Array.isArray(checklist.items) ? checklist.items : [];
+  const completed = Boolean(req.body.completed);
+  const updatedItems = req.body.items
+    ? req.body.items
+    : existingItems.map((item) => ({ ...item, completed }));
 
-    if (!existing) {
-      return res.status(404).json({ success: false, message: "Employee not found" });
-    }
+  const data = await prisma.onboardingChecklist.update({
+    where: { id: checklist.id },
+    data: { items: updatedItems },
+  });
+  res.json({ success: true, data });
+});
 
-    const { department, jobTitle, status, roleId } = req.body;
-    const employee = await prisma.employee.update({
-      where: { id: existing.id },
-      data: {
-        ...(department !== undefined && { department }),
-        ...(jobTitle !== undefined && { jobTitle }),
-        ...(status !== undefined && { status }),
-        ...(roleId !== undefined && { roleId }),
-      },
-    });
+exports.getCheckIns = listModel("checkIn");
 
-    res.json({ success: true, data: employee });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// ==========================================
-// 5. ONBOARDING
-// ==========================================
-exports.getOnboardingTasks = async (req, res, next) => {
-  try {
-    const tasks = await prisma.onboardingTask.findMany({
-      where: { workspaceId: req.workspaceId },
-      orderBy: { dueDate: "asc" },
-    });
-
-    res.json({ success: true, data: tasks });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.toggleOnboardingTask = async (req, res, next) => {
-  try {
-    const existing = await prisma.onboardingTask.findFirst({
-      where: { id: req.params.id, workspaceId: req.workspaceId },
-    });
-
-    if (!existing) {
-      return res.status(404).json({ success: false, message: "Onboarding task not found" });
-    }
-
-    const completed = Boolean(req.body.completed);
-    const task = await prisma.onboardingTask.update({
-      where: { id: existing.id },
-      data: {
-        completed,
-        completedAt: completed ? new Date() : null,
-      },
-    });
-
-    res.json({ success: true, data: task });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// ==========================================
-// 6. CHECK-INS
-// ==========================================
-exports.getCheckIns = async (req, res, next) => {
-  try {
-    const checkIns = await prisma.checkIn.findMany({
-      where: { workspaceId: req.workspaceId },
-      orderBy: { createdAt: "desc" },
-    });
-
-    res.json({ success: true, data: checkIns });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.submitCheckIn = async (req, res, next) => {
-  try {
-    const { mood, blockers, highlights } = req.body;
-    const checkIn = await prisma.checkIn.create({
-      data: {
-        workspaceId: req.workspaceId,
-        employeeId: req.user.employeeId,
-        mood,
-        blockers,
-        highlights,
-      },
-    });
-
-    res.status(201).json({ success: true, data: checkIn });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// ==========================================
-// 7. PULSE SURVEYS
-// ==========================================
-exports.getSurveys = async (req, res, next) => {
-  try {
-    const surveys = await prisma.survey.findMany({
-      where: { workspaceId: req.workspaceId },
-      include: { _count: { select: { responses: true } } },
-      orderBy: { createdAt: "desc" },
-    });
-
-    res.json({ success: true, data: surveys });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.createSurvey = async (req, res, next) => {
-  try {
-    const { title, questions, closesAt } = req.body;
-    const survey = await prisma.survey.create({
-      data: {
-        workspaceId: req.workspaceId,
-        title,
-        questions,
-        closesAt: closesAt ? new Date(closesAt) : null,
-      },
-    });
-
-    res.status(201).json({ success: true, data: survey });
-  } catch (error) {
-    next(error);
-  }
+const MOOD_SCORES = {
+  GREAT: 5,
+  GOOD: 4,
+  OKAY: 3,
+  STRESSED: 2,
+  BURNT_OUT: 1,
 };
 
 exports.submitSurveyResponse = async (req, res, next) => {
