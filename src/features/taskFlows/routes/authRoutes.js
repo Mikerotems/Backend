@@ -11,7 +11,6 @@ const { refreshToken } = require("../../../controllers/refreshtoken");
 const router = express.Router();
 
 router.post("/login", validateLogin, login);
-router.post("/sign-in", validateLogin, login);
 router.post("/refresh-token", validateRefreshToken, refreshToken);
 router.post("/verify-email", validateVerification, verifyEmail);
 
