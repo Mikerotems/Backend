@@ -37,6 +37,11 @@ enum SurveyStatus {
   CLOSED
 }
 
+enum HolidayType {
+  STATUTORY
+  CUSTOM
+}
+
 model User {
   id                      String            @id @default(uuid())
   email                   String            @unique
@@ -53,6 +58,20 @@ model User {
   memberships             WorkspaceMember[]
   employees               Employee[]
   sentInvites             Invite[]          @relation("InviteSender")
+  refreshTokens           RefreshToken[]
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Workspace {
@@ -72,6 +91,7 @@ model Workspace {
   documents  Document[]
   checkIns   CheckIn[]
   surveys    Survey[]
+  holidays   Holiday[]
 }
 
 model Role {
@@ -223,4 +243,21 @@ model Survey {
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@index([workspaceId])
+}
+
+model Holiday {
+  id          String      @id @default(uuid())
+  workspaceId String
+  name        String
+  date        DateTime    @db.Date
+  type        HolidayType @default(CUSTOM)
+  description String?
+  isRecurring Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, date, name])
+  @@index([workspaceId, date])
 }

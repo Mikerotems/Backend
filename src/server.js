@@ -7,6 +7,7 @@ const { redis, checkRedisHealth } = require("./config/redis");
 const { logger, requestLogger } = require("./utils/logger");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 const authRoutes = require("./routes/authRoutes");
+const holidayRoutes = require("./routes/holidayRoutes");
 
 const app = express();
 
@@ -48,6 +49,7 @@ app.get("/health", async (_req, res, next) => {
 
 // Baseline authentication routes (PR #3)
 app.use("/api/auth", authRoutes);
+app.use("/api/admin/holidays", holidayRoutes);
 
 // 404 & centralized JSON error handling (must remain last)
 app.use(notFoundHandler);
