@@ -37,6 +37,10 @@ enum SurveyStatus {
   CLOSED
 }
 
+enum OffboardingStatus {
+  INITIATED
+}
+
 model User {
   id                      String            @id @default(uuid())
   email                   String            @unique
@@ -53,6 +57,8 @@ model User {
   memberships             WorkspaceMember[]
   employees               Employee[]
   sentInvites             Invite[]          @relation("InviteSender")
+  assignedOnboardingTasks OnboardingTask[] @relation("OnboardingTaskAssignee")
+refreshTokens RefreshToken[]
 }
 
 model Workspace {
@@ -72,6 +78,8 @@ model Workspace {
   documents  Document[]
   checkIns   CheckIn[]
   surveys    Survey[]
+  onboardingTasks OnboardingTask[]
+  offboardingRecords Offboarding[]
 }
 
 model Role {
@@ -141,6 +149,8 @@ model Employee {
 
   @@unique([workspaceId, employeeCode])
   @@index([workspaceId, fullName])
+  onboardingTasks OnboardingTask[]
+  offboardingRecords Offboarding[]
 }
 
 model LeaveRequest {
@@ -223,4 +233,53 @@ model Survey {
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@index([workspaceId])
+}
+
+model OnboardingTask {
+  id           String           @id @default(uuid())
+  workspaceId  String
+  employeeId   String
+  assignedToId String?
+  title        String
+  description  String?
+  status       OnboardingStatus @default(NOT_STARTED)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee  Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  assignedTo User?    @relation("OnboardingTaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId])
+  @@index([employeeId])
+  @@index([assignedToId])
+}
+
+// Stores refresh tokens used to maintain user sessions
+model RefreshToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  // Connect each refresh token to its user
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Offboarding {
+  id          String            @id @default(uuid())
+  workspaceId String
+  employeeId  String
+  status      OffboardingStatus @default(INITIATED)
+  createdAt   DateTime          @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee  Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([employeeId])
 }

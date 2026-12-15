@@ -7,6 +7,8 @@ const { redis, checkRedisHealth } = require("./config/redis");
 const { logger, requestLogger } = require("./utils/logger");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 const authRoutes = require("./routes/authRoutes");
+const onboardingRoutes = require("./routes/onboardingRoutes");
+const offboardingRoutes = require("./routes/offboardingRoutes");
 
 const app = express();
 
@@ -48,6 +50,13 @@ app.get("/health", async (_req, res, next) => {
 
 // Baseline authentication routes (PR #3)
 app.use("/api/auth", authRoutes);
+
+// Onboarding routes (week 2 task)
+app.use("/api/onboarding", onboardingRoutes);
+
+// Offboarding routes (week 2 task)
+app.use("/api/offboarding", offboardingRoutes);
+
 
 // 404 & centralized JSON error handling (must remain last)
 app.use(notFoundHandler);
