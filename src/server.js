@@ -7,6 +7,7 @@ const authRoutes = require("./routes/authRoutes");
 const workspaceRoutes = require("./features/taskFlows/routes/workspaceRoutes");
 const roleRoutes = require("./routes/roleRoute");
 const invitationRoutes = require("./routes/invitationRoute");
+const notificationRoutes = require("./routes/notificationRoute");
 const cors = require("cors");
 
 const app = express();
@@ -24,6 +25,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/workspaces", workspaceRoutes);
 app.use("/api/roles", roleRoutes);
 app.use("/api/invitations", invitationRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 app.get("/", (req, res) => {
   res.status(200).json({
