@@ -6,7 +6,6 @@
 
 # CI/CD workflows and repository automation
 /.github/ @grazac-Academy-Org/devops-maintainers
-/.gemini/ @grazac-Academy-Org/maintainers
 
 # Dependency manifests and lockfile
 /package.json @grazac-Academy-Org/maintainers
