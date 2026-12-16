@@ -2,8 +2,11 @@
 const express = require("express");
 
 const {
+  validateSignup,
   validateLogin,
   validateRefreshToken,
+  validateEmail,
+  validateResetPassword,
   validateVerification,
   validateSignup,
   validateEmail,
@@ -30,6 +33,13 @@ router.post("/signup", validateSignup, signup);
 router.post("/login", validateLogin, login);
 
 // Refresh token
+// Signup route
+router.post("/signup", validateSignup, signup);
+
+// Login route
+router.post("/login", validateLogin, login);
+
+// Refresh token route
 router.post("/refresh-token", validateRefreshToken, refreshToken);
 
 // Forgot password
