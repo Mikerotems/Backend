@@ -37,6 +37,11 @@ enum SurveyStatus {
   CLOSED
 }
 
+enum HolidayType {
+  STATUTORY
+  CUSTOM
+}
+
 enum OffboardingStatus {
   INITIATED
 }
@@ -57,28 +62,29 @@ model User {
   memberships             WorkspaceMember[]
   employees               Employee[]
   sentInvites             Invite[]          @relation("InviteSender")
-  assignedOnboardingTasks OnboardingTask[] @relation("OnboardingTaskAssignee")
-refreshTokens RefreshToken[]
+  assignedOnboardingTasks OnboardingTask[]  @relation("OnboardingTaskAssignee")
+  refreshTokens           RefreshToken[]
 }
 
 model Workspace {
-  id         String                @id @default(uuid())
-  name       String
-  slug       String                @unique
-  ownerId    String
-  owner      User                  @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  createdAt  DateTime              @default(now())
-  updatedAt  DateTime              @updatedAt
-  members    WorkspaceMember[]
-  roles      Role[]
-  invites    Invite[]
-  employees  Employee[]
-  leaves     LeaveRequest[]
-  checklists OnboardingChecklist[]
-  documents  Document[]
-  checkIns   CheckIn[]
-  surveys    Survey[]
-  onboardingTasks OnboardingTask[]
+  id                 String                @id @default(uuid())
+  name               String
+  slug               String                @unique
+  ownerId            String
+  owner              User                  @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  members            WorkspaceMember[]
+  roles              Role[]
+  invites            Invite[]
+  employees          Employee[]
+  leaves             LeaveRequest[]
+  checklists         OnboardingChecklist[]
+  documents          Document[]
+  checkIns           CheckIn[]
+  surveys            Survey[]
+  holidays           Holiday[]
+  onboardingTasks    OnboardingTask[]
   offboardingRecords Offboarding[]
 }
 
@@ -129,28 +135,28 @@ model Invite {
 }
 
 model Employee {
-  id           String                @id @default(uuid())
-  workspaceId  String
-  userId       String?
-  employeeCode String
-  fullName     String
-  department   String?
-  jobTitle     String?
-  workMode     WorkMode              @default(HYBRID)
-  createdAt    DateTime              @default(now())
-  updatedAt    DateTime              @updatedAt
+  id                 String                @id @default(uuid())
+  workspaceId        String
+  userId             String?
+  employeeCode       String
+  fullName           String
+  department         String?
+  jobTitle           String?
+  workMode           WorkMode              @default(HYBRID)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
 
-  workspace  Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  user       User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
-  leaves     LeaveRequest[]
-  checklists OnboardingChecklist[]
-  documents  Document[]
-  checkIns   CheckIn[]
+  workspace          Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user               User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  leaves             LeaveRequest[]
+  checklists         OnboardingChecklist[]
+  documents          Document[]
+  checkIns           CheckIn[]
+  onboardingTasks    OnboardingTask[]
+  offboardingRecords Offboarding[]
 
   @@unique([workspaceId, employeeCode])
   @@index([workspaceId, fullName])
-  onboardingTasks OnboardingTask[]
-  offboardingRecords Offboarding[]
 }
 
 model LeaveRequest {
@@ -235,6 +241,23 @@ model Survey {
   @@index([workspaceId])
 }
 
+model Holiday {
+  id          String      @id @default(uuid())
+  workspaceId String
+  name        String
+  date        DateTime    @db.Date
+  type        HolidayType @default(CUSTOM)
+  description String?
+  isRecurring Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, date, name])
+  @@index([workspaceId, date])
+}
+
 model OnboardingTask {
   id           String           @id @default(uuid())
   workspaceId  String
@@ -246,9 +269,9 @@ model OnboardingTask {
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  employee  Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  assignedTo User?    @relation("OnboardingTaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  workspace  Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  assignedTo User?     @relation("OnboardingTaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
 
   @@index([workspaceId])
   @@index([employeeId])
