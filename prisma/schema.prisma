@@ -63,6 +63,7 @@ model User {
   employees               Employee[]
   sentInvites             Invite[]          @relation("InviteSender")
   assignedOnboardingTasks OnboardingTask[]  @relation("OnboardingTaskAssignee")
+  reviewedLeaveRequests   LeaveRequest[]    @relation("LeaveRequestReviewer")
   refreshTokens           RefreshToken[]
 }
 
@@ -70,6 +71,7 @@ model Workspace {
   id                 String                @id @default(uuid())
   name               String
   slug               String                @unique
+  annualLeaveDays    Float                 @default(7)
   ownerId            String
   owner              User                  @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   createdAt          DateTime              @default(now())
@@ -160,22 +162,27 @@ model Employee {
 }
 
 model LeaveRequest {
-  id          String      @id @default(uuid())
-  workspaceId String
-  employeeId  String
-  startDate   DateTime
-  endDate     DateTime
-  days        Float
-  reason      String?
-  status      LeaveStatus @default(PENDING)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  id              String      @id @default(uuid())
+  workspaceId     String
+  employeeId      String
+  startDate       DateTime
+  endDate         DateTime
+  days            Float
+  reason          String?
+  status          LeaveStatus @default(PENDING)
+  rejectionReason String?
+  reviewedAt      DateTime?
+  reviewedById    String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  employee  Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  workspace  Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  reviewedBy User?     @relation("LeaveRequestReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
 
   @@index([workspaceId])
   @@index([employeeId])
+  @@index([workspaceId, startDate, endDate])
 }
 
 model OnboardingChecklist {

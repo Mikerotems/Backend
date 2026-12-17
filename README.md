@@ -106,6 +106,16 @@ Backend API service for **HRStack**, built with Node.js, Express 5, and Prisma 7
 - `POST /api/auth/reset-password` — Reset password using token
 - `POST /api/auth/google` — Authenticate via Google OAuth
 
+### Leave (`/api/leaves`)
+- `POST /api/leaves` — Submit a leave request (`startDate`, `endDate`, optional `reason`)
+- `GET /api/leaves` — List requests; employees see their own, HR/admin see workspace requests
+- `GET /api/leaves/balance` — Get annual balance (`year` optional; HR/admin may pass `employeeId`)
+- `GET /api/leaves/calendar` — List approved leave (`year` optional, or provide `from` and `to`)
+- `PATCH /api/leaves/:id/approve` — Approve a pending request (HR/admin)
+- `PATCH /api/leaves/:id/reject` — Reject a pending request with a required `reason` (HR/admin)
+
+Leave entitlement defaults to 7 working days per workspace per calendar year. Requests count weekdays and exclude workspace holidays (including recurring holidays). Pending days are reported separately from approved leave; requests exceeding the annual entitlement or overlapping an existing pending/approved request are rejected.
+
 ## Contributing & Pull Request Quality Gate
 
 1. Create a feature branch from `development` (or work from a fork).
