@@ -1,6 +1,12 @@
 const env = require("./config/env");
 
 const express = require("express");
+const prisma = require("./config/prisma");
+const authRoutes = require("./routes/authRoutes");
+const workspaceRoutes = require("./features/taskFlows/routes/workspaceRoutes");
+const roleRoutes = require("./routes/roleRoute");
+const invitationRoutes = require("./routes/invitationRoute");
+const notificationRoutes = require("./routes/notificationRoute");
 const cors = require("cors");
 const prisma = require("./config/prisma");
 const { redis, checkRedisHealth } = require("./config/redis");
@@ -22,6 +28,11 @@ app.use(cors({
     "http://127.0.0.1:5500",
   ],
 }));
+app.use("/api/auth", authRoutes);
+app.use("/api/workspaces", workspaceRoutes);
+app.use("/api/roles", roleRoutes);
+app.use("/api/invitations", invitationRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 // Root status route
 app.get("/", (_req, res) => {

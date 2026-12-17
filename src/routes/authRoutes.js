@@ -8,6 +8,9 @@ const {
   validateEmail,
   validateResetPassword,
   validateVerification,
+  validateSignup,
+  validateEmail,
+  validateResetPassword,
 } = require("../middleware/requestValidation");
 
 const {
@@ -23,6 +26,13 @@ const { refreshToken } = require("../controllers/refreshToken");
 
 const router = express.Router();
 
+// Signup
+router.post("/signup", validateSignup, signup);
+
+// Login
+router.post("/login", validateLogin, login);
+
+// Refresh token
 // Signup route
 router.post("/signup", validateSignup, signup);
 
@@ -32,16 +42,16 @@ router.post("/login", validateLogin, login);
 // Refresh token route
 router.post("/refresh-token", validateRefreshToken, refreshToken);
 
-// Forgot password route
+// Forgot password
 router.post("/forgot-password", validateEmail, forgotPassword);
 
-// Reset password route
+// Reset password
 router.post("/reset-password", validateResetPassword, resetPassword);
 
-// Email verification route
+// Email verification
 router.post("/verify-email", validateVerification, verifyEmail);
 
-// Google OAuth route
+// Google OAuth
 router.post("/google", googleAuth);
 
 module.exports = router;
