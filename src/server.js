@@ -8,14 +8,13 @@ const roleRoutes = require("./routes/roleRoute");
 const invitationRoutes = require("./routes/invitationRoute");
 const notificationRoutes = require("./routes/notificationRoute");
 const cors = require("cors");
-const prisma = require("./config/prisma");
 const { redis, checkRedisHealth } = require("./config/redis");
 const { logger, requestLogger } = require("./utils/logger");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
-const authRoutes = require("./routes/authRoutes");
 const holidayRoutes = require("./routes/holidayRoutes");
 const onboardingRoutes = require("./routes/onboardingRoutes");
 const offboardingRoutes = require("./routes/offboardingRoutes");
+const auditLogRoutes = require("./routes/auditLogRoutes");
 
 const app = express();
 
@@ -28,11 +27,14 @@ app.use(cors({
     "http://127.0.0.1:5500",
   ],
 }));
+
+
 app.use("/api/auth", authRoutes);
 app.use("/api/workspaces", workspaceRoutes);
 app.use("/api/roles", roleRoutes);
 app.use("/api/invitations", invitationRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/audit-logs", auditLogRoutes);
 
 // Root status route
 app.get("/", (_req, res) => {
