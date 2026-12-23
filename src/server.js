@@ -19,6 +19,15 @@ const holidayRoutes = require("./routes/holidayRoutes");
 const onboardingRoutes = require("./routes/onboardingRoutes");
 const offboardingRoutes = require("./routes/offboardingRoutes");
 const analyticsRoutes = require("./routes/analyticsRoutes");
+const cors = require("cors");
+const { redis, checkRedisHealth } = require("./config/redis");
+const { logger, requestLogger } = require("./utils/logger");
+const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
+const holidayRoutes = require("./routes/holidayRoutes");
+const onboardingRoutes = require("./routes/onboardingRoutes");
+const offboardingRoutes = require("./routes/offboardingRoutes");
+const auditLogRoutes = require("./routes/auditLogRoutes");
+
 const app = express();
 
 app.use(express.json());
@@ -30,12 +39,15 @@ app.use(cors({
     "http://127.0.0.1:5500",
   ],
 }));
+
+
 app.use("/api/auth", authRoutes);
 app.use("/api/workspaces", workspaceRoutes);
 app.use("/api/roles", roleRoutes);
 app.use("/api/invitations", invitationRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/analytics", analyticsRoutes);
+app.use("/api/audit-logs", auditLogRoutes);
 
 app.get("/", (_req, res) => {
   res.status(200).json({
