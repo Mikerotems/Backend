@@ -7,6 +7,7 @@ const PERMISSIONS = {
   ROLE_ASSIGN_PERMISSIONS: "role:assign_permissions",
 
   USER_READ: "user:read",
+  ANALYTICS_READ: "analytics:read",
 
   INVITATION_CREATE: "invitation:create",
   INVITATION_READ: "invitation:read",

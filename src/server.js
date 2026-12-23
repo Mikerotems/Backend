@@ -18,6 +18,7 @@ const notificationRoutes = require("./routes/notificationRoute");
 const holidayRoutes = require("./routes/holidayRoutes");
 const onboardingRoutes = require("./routes/onboardingRoutes");
 const offboardingRoutes = require("./routes/offboardingRoutes");
+const analyticsRoutes = require("./routes/analyticsRoutes");
 const app = express();
 
 app.use(express.json());
@@ -34,6 +35,7 @@ app.use("/api/workspaces", workspaceRoutes);
 app.use("/api/roles", roleRoutes);
 app.use("/api/invitations", invitationRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/analytics", analyticsRoutes);
 
 app.get("/", (_req, res) => {
   res.status(200).json({

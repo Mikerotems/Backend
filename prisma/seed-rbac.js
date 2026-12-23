@@ -14,6 +14,7 @@ async function main() {
         [PERMISSIONS.INVITATION_READ]: "View invitations",
         [PERMISSIONS.INVITATION_RESEND]: "Resend invitations",
         [PERMISSIONS.INVITATION_REVOKE]: "Revoke invitations",
+        [PERMISSIONS.ANALYTICS_READ]: "View organisation analytics",
     };
 
     for (const [name, description] of Object.entries(descriptions)) {
@@ -51,6 +52,7 @@ async function main() {
         PERMISSIONS.INVITATION_READ,
         PERMISSIONS.INVITATION_RESEND,
         PERMISSIONS.INVITATION_REVOKE,
+        PERMISSIONS.ANALYTICS_READ,
     ];
 
     const adminPermissions = allPermissions.filter(({ name }) =>
