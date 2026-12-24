@@ -11,6 +11,7 @@ const holidayRoutes = require("./routes/holidayRoutes");
 const onboardingRoutes = require("./routes/onboardingRoutes");
 const offboardingRoutes = require("./routes/offboardingRoutes");
 const leaveRoutes = require("./routes/leaveRoutes");
+const attendanceRoutes = require("./routes/attendanceRoutes");
 
 const app = express();
 
@@ -64,6 +65,9 @@ app.use("/api/offboarding", offboardingRoutes);
 
 // Leave requests, balances, approvals, and calendar
 app.use("/api/leaves", leaveRoutes);
+
+// Attendance clock-in, clock-out, and history
+app.use("/api/attendance", attendanceRoutes);
 
 // 404 & centralized JSON error handling (must remain last)
 app.use(notFoundHandler);
