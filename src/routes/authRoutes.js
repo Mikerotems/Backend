@@ -23,6 +23,13 @@ const { refreshToken } = require("../controllers/refreshToken");
 
 const router = express.Router();
 
+// Signup
+router.post("/signup", validateSignup, signup);
+
+// Login
+router.post("/login", validateLogin, login);
+
+// Refresh token
 // Signup route
 router.post("/signup", validateSignup, signup);
 
