@@ -138,8 +138,11 @@ async function getHistory(req, res, next) {
   }
 }
 
+// handlers export the functions for use in routes
 module.exports = {
   clockIn,
   clockOut,
   getHistory,
 };
+
+
